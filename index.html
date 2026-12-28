@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جامعة الإسكندرية الأهلية | مشروع فحص المنشآت والمباني بالدرون</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #050a18;
+      --bg-panel: rgba(13, 23, 48, 0.72);
+      --bg-card: rgba(17, 29, 60, 0.62);
+      --cyan: #38bdf8;
+      --blue: #2563eb;
+      --indigo: #6366f1;
+      --gold: #fbbf24;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(56, 189, 248, 0.22);
+      --glow: 0 0 28px rgba(56, 189, 248, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow-x: hidden;
+      line-height: 1.75;
+    }
+
+    /* Animated Canvas Background */
+    #hud-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Scroll Progress Bar */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--blue), var(--gold));
+      z-index: 1000;
+      box-shadow: 0 0 12px var(--cyan);
+      transition: width 0.1s linear;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1240px, calc(100% - 28px));
+      background: rgba(8, 15, 34, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 22px;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--text-main);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 10px;
+      transition: all 0.25s ease;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--text-main);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+    }
+
+    .container {
+      width: min(1220px, calc(100% - 32px));
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 110px 0 60px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 46px);
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #ffffff 30%, #38bdf8 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-en {
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(15px, 1.8vw, 20px);
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 18px;
+      letter-spacing: 0.4px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 16.5px;
+      margin-bottom: 26px;
+      max-width: 620px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.25s;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Telemetry Strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .tele-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .tele-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .tele-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    /* Hero Drone Radar Frame */
+    .radar-card {
+      position: relative;
+      background: radial-gradient(circle at center, rgba(37, 99, 235, 0.18), rgba(8, 15, 34, 0.88));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 26px;
+      padding: 24px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), inset 0 0 40px rgba(56, 189, 248, 0.08);
+    }
+
+    .radar-rings {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      border: 1px dashed rgba(56, 189, 248, 0.25);
+      animation: spinSlow 24s linear infinite;
+      pointer-events: none;
+    }
+
+    .radar-rings::before {
+      content: "";
+      position: absolute;
+      inset: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .drone-float {
+      position: relative;
+      z-index: 2;
+      animation: floatDrone 4s ease-in-out infinite;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    @keyframes floatDrone {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+    }
+
+    #uploadedDronePreview {
+      max-width: 100%;
+      max-height: 290px;
+      border-radius: 16px;
+      object-fit: cover;
+      display: none;
+      border: 2px solid var(--cyan);
+      box-shadow: var(--glow);
+    }
+
+    .hud-corners {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--cyan);
+      opacity: 0.85;
+      direction: ltr;
+    }
+
+    /* Section Styling */
+    section.module {
+      padding: 80px 0 30px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .module-icon {
+      width: 60px;
+      height: 60px;
+      min-width: 60px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(37, 99, 235, 0.28));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: grid;
+      place-items: center;
+      box-shadow: var(--glow);
+    }
+
+    .module-icon svg {
+      width: 30px;
+      height: 30px;
+      stroke: var(--cyan);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 2px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(22px, 2.8vw, 32px);
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .section-head p {
+      color: var(--text-muted);
+      font-size: 15.5px;
+      margin-top: 4px;
+    }
+
+    /* Glass Cards & 3D Tilt */
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .glass-card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), var(--glow);
+    }
+
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.14), transparent 70%);
+      pointer-events: none;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title h3 {
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .badge-chip {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+    }
+
+    .badge-chip.gold {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .badge-chip.green {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feature-list li {
+      position: relative;
+      padding-right: 22px;
+      color: #e2e8f0;
+      font-size: 15px;
+    }
+
+    .feature-list li::before {
+      content: "◆";
+      position: absolute;
+      right: 0;
+      top: 1px;
+      color: var(--cyan);
+      font-size: 12px;
+    }
+
+    .hl { color: var(--cyan); font-weight: 700; }
+    .hl-gold { color: var(--gold); font-weight: 700; }
+
+    /* Interactive Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 18px;
+      border-radius: 10px;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Interactive GSD Calculator */
+    .sim-box {
+      background: linear-gradient(145deg, rgba(11, 20, 44, 0.9), rgba(15, 29, 64, 0.82));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 22px;
+      padding: 26px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 26px;
+      align-items: center;
+      box-shadow: var(--glow);
+    }
+
+    .slider-group {
+      margin-bottom: 18px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .formula-box {
+      background: rgba(5, 10, 24, 0.8);
+      border: 1px dashed rgba(56, 189, 248, 0.4);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      direction: ltr;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .gsd-readout {
+      background: rgba(5, 10, 24, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .gsd-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 46px;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1.1;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+    }
+
+    .gsd-status {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Overlap Visual Simulator */
+    .overlap-stage {
+      height: 250px;
+      background: rgba(5, 10, 24, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .footprint {
+      position: absolute;
+      width: 120px;
+      height: 92px;
+      border: 2px solid var(--cyan);
+      background: rgba(56, 189, 248, 0.16);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #fff;
+      transition: all 0.2s ease;
+    }
+
+    .footprint.second {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.16);
+    }
+
+    .footprint.third {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    /* Interactive Map & Points Section */
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .map-canvas-box {
+      background: rgba(5, 10, 24, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 20px;
+      padding: 18px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .map-viewport {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #112244, #070d1f);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    #customMapImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      z-index: 1;
+    }
+
+    .campus-svg {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-pin {
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .map-pin:hover {
+      transform: scale(1.35);
+    }
+
+    .pin-info-box {
+      margin-top: 14px;
+      background: rgba(17, 29, 60, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Table */
+    .table-wrap {
+      margin-top: 24px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 420px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: right;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    th {
+      background: rgba(15, 27, 56, 0.96);
+      color: var(--cyan);
+      font-weight: 800;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    tr:hover td {
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    .type-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .type-gcp {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .type-cp {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    /* Reveal Animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 16px 50px;
+      color: var(--text-muted);
+      font-size: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      margin-top: 60px;
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid, .cards-2, .cards-3, .sim-box, .map-layout {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <canvas id="hud-canvas"></canvas>
+  <div class="grid-overlay"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="#hero" class="brand">
+      <div class="brand-badge">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+          <circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/>
+          <circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/>
+          <path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/>
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+        </svg>
+      </div>
+      <span>ANU <span style="color: var(--cyan);">UAV Plan</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#sec1">01. نوع الدرون</a>
+      <a href="#sec2">02. المستشعر</a>
+      <a href="#sec3">03. الارتفاع و GSD</a>
+      <a href="#sec4">04. التصوير والتداخل</a>
+      <a href="#sec5">05. نقاط GCP &amp; CP</a>
+      <a href="#glossary">المصطلحات</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero" id="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hud-pill">
+            <span class="pulse-dot"></span>
+            <span>التخطيط المبدئي لمهمة تصوير جوي بالدرون | <bdi>UAV Mission Planning</bdi></span>
+          </div>
+          <h1>جامعة الإسكندرية الأهلية<br>مشروع فحص المنشآت والمباني</h1>
+          <div class="hero-en">Alexandria National University (ANU) — Facilities &amp; Buildings Inspection Project</div>
+          <p class="hero-desc">
+             طبعا يا بحرية انتا مش فاهم حاجة خطة هندسية متكاملة لتنفيذ مسح جوي ثلاثي الأبعاد وفحص الواجهات المعمارية والإنشائية لحرم جامعة الإسكندرية الأهلية باستخدام أحدث تقنيات التصوير المساحي الجوي (<bdi class="hl">UAV Photogrammetry</bdi>) ونظام <bdi class="hl">RTK</bdi>.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#sec1" class="btn-primary">
+              <span>ابدأ استعراض الخطة (5 محاور)</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            </a>
+            <label class="btn-ghost">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span>إدراج صورة الدرون الخاصة بك</span>
+              <input type="file" id="droneUpload" accept="image/*" style="display:none">
+            </label>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <div class="tele-label">الدقة المستهدفة (GSD)</div>
+              <div class="tele-val">0.2 - 0.8 cm/px</div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">التداخل الطولي / الجانبي</div>
+              <div class="tele-val">85% / 75%</div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">نقاط التحكم والتحقق</div>
+              <div class="tele-val">10 GCP / 5 CP</div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">المرجع ونظام الإسقاط</div>
+              <div class="tele-val">WGS84 / 35N</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="radar-card">
+          <div class="radar-rings"></div>
+          <div class="drone-float">
+            <img id="uploadedDronePreview" alt="Drone Preview" />
+            <svg id="defaultDroneVector" width="290" height="260" viewBox="0 0 240 220" fill="none">
+              <circle cx="120" cy="110" r="95" stroke="#38BDF8" stroke-opacity="0.2" stroke-dasharray="6 6"/>
+              <!-- Propellers -->
+              <circle cx="48" cy="52" r="28" stroke="#38BDF8" stroke-width="2.5" fill="#0B132B" fill-opacity="0.7"/>
+              <circle cx="192" cy="52" r="28" stroke="#38BDF8" stroke-width="2.5" fill="#0B132B" fill-opacity="0.7"/>
+              <circle cx="48" cy="168" r="28" stroke="#38BDF8" stroke-width="2.5" fill="#0B132B" fill-opacity="0.7"/>
+              <circle cx="192" cy="168" r="28" stroke="#38BDF8" stroke-width="2.5" fill="#0B132B" fill-opacity="0.7"/>
+              <!-- Spinning Blades -->
+              <path d="M24 52h48M168 52h48M24 168h48M168 168h48" stroke="#FB923C" stroke-width="2" stroke-opacity="0.7"/>
+              <!-- Arms -->
+              <path d="M68 70L100 96M172 70L140 96M68 150L100 124M172 150L140 124" stroke="#94A3B8" stroke-width="6" stroke-linecap="round"/>
+              <!-- Body -->
+              <rect x="94" y="84" width="52" height="52" rx="12" fill="#1E293B" stroke="#38BDF8" stroke-width="2.5"/>
+              <!-- RTK Antenna -->
+              <circle cx="106" cy="76" r="4" fill="#FBBF24"/>
+              <circle cx="134" cy="76" r="4" fill="#FBBF24"/>
+              <!-- Gimbal Lens -->
+              <circle cx="120" cy="112" r="12" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+              <circle cx="120" cy="112" r="5" fill="#38BDF8"/>
+            </svg>
+          </div>
+          <div class="hud-corners">
+            <span>MODE: RTK-FIX</span>
+            <span>SITE: ANU CAMPUS</span>
+            <span>ALT: 55m AGL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: DRONE TYPE -->
+  <section class="module reveal" id="sec1">
+    <div class="container">
+      <div class="section-head">
+        <div class="module-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/>
+            <circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+            <path d="M7.5 7.5 10 10M16.5 7.5 14 10M7.5 16.5 10 14M16.5 16.5 14 14"/>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+          </svg>
+        </div>
+        <div>
+          <span class="step-tag">ELEMENT 01 // PLATFORM SELECTION</span>
+          <h2>1. تحديد نوع الدرون المناسب والتبرير الهندسي</h2>
+          <p>اختيار المنصة الجوية القادرة على الثبات، الأمان في البيئة العمرانية، وتحقيق الدقة المساحية.</p>
+        </div>
+      </div>
+
+      <div class="cards-2">
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>درون متعدد المراوح (<bdi>Multi-rotor RTK</bdi>)</h3>
+            <span class="badge-chip">الخيار الأساسي</span>
+          </div>
+          <p style="color: var(--text-muted); margin-bottom: 14px;">
+            المقترح: <bdi class="hl">DJI Matrice 350 RTK</bdi> (أو بديل اقتصادي مدمج: <bdi class="hl">DJI Mavic 3 Enterprise RTK</bdi>).
+          </p>
+          <ul class="feature-list">
+            <li><span class="hl">التحليق الثابت (<bdi>Hovering</bdi>):</span> أساسي للاقتراب الآمن من واجهات المباني وتصوير الشروخ والتفاصيل الإنشائية بدقة.</li>
+            <li><span class="hl">استشعار العوائق متعدد الاتجاهات:</span> ضروري جداً للعمل وسط مبانٍ متعددة الطوابق وأعمدة إنارة وأشجار داخل الحرم الجامعي.</li>
+            <li><span class="hl">وحدة <bdi>RTK</bdi> مدمجة:</span> تحدد إحداثيات كل صورة بدقة سنتيمترية، مما يقلل أخطاء التوجيه الجغرافي والاعتماد المفرط على النقاط الأرضية.</li>
+          </ul>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>لماذا استبعدنا الطائرة ثابتة الجناح (<bdi>Fixed-Wing</bdi>)؟</h3>
+            <span class="badge-chip gold">مقارنة هندسية</span>
+          </div>
+          <ul class="feature-list">
+            <li>الطائرات ثابتة الجناح تحتاج لمدرج إقلاع وهبوط ومساحات مفتوحة شاسعة، وهو غير متاح بين مباني الجامعة.</li>
+            <li>لا تستطيع التوقف في الجو (<bdi>Hover</bdi>) أو تنفيذ مسارات فحص الواجهات الرأسية (<bdi>Facade Flight</bdi>).</li>
+            <li>تستخدم للمساحات الإقليمية الشاسعة، بينما تطبيق <span class="hl-gold">فحص المنشآت والمباني</span> يتطلب مناورة عالية وسرعات بطيئة يوفرها فقط الـ <bdi>Multi-rotor</bdi>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: SENSOR -->
+  <section class="module reveal" id="sec2">
+    <div class="container">
+      <div class="section-head">
+        <div class="module-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3.5"/>
+          </svg>
+        </div>
+        <div>
+          <span class="step-tag">ELEMENT 02 // PAYLOAD &amp; SENSOR</span>
+          <h2>2. تحديد نوع المستشعر (<bdi>Sensor</bdi>) والتبرير الفني</h2>
+          <p>تحديد مواصفات الكاميرا التي تضمن حدة التفاصيل الإنشائية وخلو الصور من التشوهات الهندسية.</p>
+        </div>
+      </div>
+
+      <div class="cards-2">
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>مستشعر بصري عالي الدقة (<bdi>RGB Full-Frame</bdi>)</h3>
+            <span class="badge-chip green">Zenmuse P1 (45 MP)</span>
+          </div>
+          <ul class="feature-list">
+            <li><span class="hl">دقة <bdi>45 MP</bdi> ومستشعر إطار كامل:</span> تتيح التقاط أدق التفاصيل مثل الشروخ الشعرية وتقشر الدهانات من مسافة أمان مريحة.</li>
+            <li><span class="hl">غالق ميكانيكي (<bdi>Mechanical Shutter</bdi>):</span> يمنع تشوه الصورة أثناء الحركة (<bdi>Rolling Shutter Distortion</bdi>)، وهو شرط أساسي لبناء مجسمات <bdi>3D</bdi> دقيقة هندسياً.</li>
+            <li><span class="hl">عدسة <bdi>35 mm</bdi> بحجم بكسل <bdi>4.4 µm</bdi>:</span> توازن مثالي بين تغطية مساحة جيدة وتحقيق <bdi>GSD</bdi> بالمليمترات.</li>
+          </ul>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>مستشعر تكميلي: حراري + زووم (<bdi>Thermal + Zoom</bdi>)</h3>
+            <span class="badge-chip gold">Zenmuse H20T (اختياري)</span>
+          </div>
+          <ul class="feature-list">
+            <li><span class="hl-gold">الكشف الحراري (<bdi>Thermal IR</bdi>):</span> يرصد تسربات المياه والرطوبة الخفية في الأسطح، وكفاءة العزل الحراري، وأعطال التمديدات الكهربائية.</li>
+            <li><span class="hl-gold">الزووم البصري (<bdi>20x Optical Zoom</bdi>):</span> يسمح بتكبير الأجزاء العالية أو الحرجة في الواجهات دون المخاطرة بالاقتراب الشديد من المبنى.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: ALTITUDE & GSD + INTERACTIVE SIMULATOR -->
+  <section class="module reveal" id="sec3">
+    <div class="container">
+      <div class="section-head">
+        <div class="module-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>
+            <path d="M3 12h4M17 12h4"/>
+          </svg>
+        </div>
+        <div>
+          <span class="step-tag">ELEMENT 03 // FLIGHT ALTITUDE &amp; GSD</span>
+          <h2>3. تحديد ارتفاع الطيران التقريبي وقيمة <bdi>GSD</bdi> المستهدفة</h2>
+          <p>العلاقة الهندسية بين مسافة التصوير (<bdi>H</bdi>) ودقة الوضوح الأرضي (<bdi>Ground Sample Distance</bdi>).</p>
+        </div>
+      </div>
+
+      <div class="cards-2" style="margin-bottom: 24px;">
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>أولاً: المسح العام للمباني والأسطح (<bdi>3D Mapping</bdi>)</h3>
+            <span class="badge-chip">GSD: 0.5 – 0.8 cm/px</span>
+          </div>
+          <ul class="feature-list">
+            <li>متوسط ارتفاع مباني الجامعة: <span class="hl">15 – 20 متراً</span>.</li>
+            <li>ارتفاع الطيران فوق مستوى الأرض (<bdi>AGL</bdi>): <span class="hl">55 – 60 متراً</span> (أي نحو <span class="hl">40 متراً</span> فوق أسطح المباني).</li>
+            <li>النتيجة: <bdi class="hl">0.5 cm/px</bdi> على الأسطح، وحوالي <bdi class="hl">0.75 cm/px</bdi> على مستوى الأرض.</li>
+          </ul>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>ثانياً: الفحص التفصيلي للواجهات (<bdi>Facade Inspection</bdi>)</h3>
+            <span class="badge-chip green">GSD: 0.2 – 0.3 cm/px</span>
+          </div>
+          <ul class="feature-list">
+            <li>المسافة الأفقية عن الواجهة (<bdi>Stand-off Distance</bdi>): <span class="hl">15 – 20 متراً</span>.</li>
+            <li>الدقة المحققة: <bdi class="hl">2 – 3 mm/px</bdi>، مما يسمح برصد الشروخ الشعرية الدقيقة (&gt; 0.5 مم) بكل وضوح.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive GSD Calculator -->
+      <div class="sim-box">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+            <h3 style="color:#fff; font-size:18px;">حاسبة <bdi>GSD</bdi> التفاعلية (مستشعر <bdi>Zenmuse P1 - 35mm</bdi>)</h3>
+            <div class="tabs" style="margin:0;">
+              <button class="tab-btn active" onclick="setPresetGSD(40, this)">فوق الأسطح (40m)</button>
+              <button class="tab-btn" onclick="setPresetGSD(60, this)">مستوى الأرض (60m)</button>
+              <button class="tab-btn" onclick="setPresetGSD(18, this)">فحص الواجهة (18m)</button>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>ارتفاع الطيران أو المسافة عن الهدف (<bdi>H</bdi>)</span>
+              <span class="hl" id="altVal">40 متر</span>
+            </div>
+            <input type="range" id="altSlider" min="10" max="100" value="40" oninput="updateGSD()">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>البعد البؤري للعدسة (<bdi>Focal Length - f</bdi>)</span>
+              <span class="hl" id="focalVal">35 mm</span>
+            </div>
+            <input type="range" id="focalSlider" min="24" max="50" value="35" oninput="updateGSD()">
+          </div>
+
+          <div class="formula-box">
+            GSD (cm/px) = ( H(mm) × Pixel Size(0.0044 mm) ) / ( f(mm) × 10 )
+          </div>
+        </div>
+
+        <div class="gsd-readout">
+          <div style="color:var(--text-muted); font-size:14px; font-weight:700;">قيمة <bdi>GSD</bdi> الناتجة</div>
+          <div class="gsd-number" id="gsdOutput">0.50</div>
+          <div style="font-family:'JetBrains Mono', monospace; color:var(--cyan); font-weight:700;">cm / pixel</div>
+          <div id="gsdBadge" class="gsd-status" style="background: rgba(16,185,129,0.16); color: var(--emerald); border:1px solid rgba(16,185,129,0.4);">
+            ممتازة للمسح الثلاثي الأبعاد والأسطح
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: IMAGING TYPE & OVERLAP -->
+  <section class="module reveal" id="sec4">
+    <div class="container">
+      <div class="section-head">
+        <div class="module-icon">
+          <svg viewBox="0 0 24 24">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+            <polyline points="2 12 12 17 22 12"/>
+            <polyline points="2 17 12 22 22 17"/>
+          </svg>
+        </div>
+        <div>
+          <span class="step-tag">ELEMENT 04 // IMAGING &amp; OVERLAP</span>
+          <h2>4. نوع التصوير (رأسي / مائل) ونسب التداخل الطولي والجانبي</h2>
+          <p>تغطية كاملة للأسطح والواجهات مع تداخل عالٍ لتعويض فروق الارتفاع الحادة بين المباني والأرض.</p>
+        </div>
+      </div>
+
+      <div class="cards-2">
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>استراتيجية التصوير المزدوج</h3>
+            <span class="badge-chip">Double Grid / Smart Oblique</span>
+          </div>
+          <ul class="feature-list">
+            <li><span class="hl">التصوير الرأسي (<bdi>Nadir 90°</bdi>):</span> لتغطية أسطح المباني والساحات والطرق الداخلية بدقة مساحية عمودية.</li>
+            <li><span class="hl">التصوير المائل (<bdi>Oblique 45°–60°</bdi>):</span> ضروري جداً لإظهار واجهات المباني والبروزات المعمارية التي لا تظهر في التصوير الرأسي.</li>
+            <li><span class="hl">التداخل الطولي (<bdi>Forward Overlap</bdi>):</span> <span class="hl-gold">80% – 85%</span> لضمان ربط متين للصور وسط تباين الارتفاعات.</li>
+            <li><span class="hl">التداخل الجانبي (<bdi>Side Overlap</bdi>):</span> <span class="hl-gold">70% – 80%</span> لمنع وجود أي فجوات (<bdi>Gaps</bdi>) في المجسم ثلاثي الأبعاد.</li>
+          </ul>
+        </div>
+
+        <!-- Live Overlap Simulator -->
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>محاكي التداخل البصري المباشر</h3>
+            <span class="badge-chip gold" id="overlapSummary">80% / 75%</span>
+          </div>
+          <div class="overlap-stage" id="overlapStage">
+            <div class="footprint" id="fp1">IMG 01</div>
+            <div class="footprint second" id="fp2">IMG 02</div>
+            <div class="footprint third" id="fp3">LINE 2</div>
+          </div>
+          <div style="margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            <div>
+              <div class="slider-label" style="font-size:13px;"><span>التداخل الطولي</span><span class="hl" id="fwdVal">80%</span></div>
+              <input type="range" id="fwdSlider" min="50" max="90" value="80" oninput="updateOverlap()">
+            </div>
+            <div>
+              <div class="slider-label" style="font-size:13px;"><span>التداخل الجانبي</span><span class="hl" id="sideVal">75%</span></div>
+              <input type="range" id="sideSlider" min="40" max="85" value="75" oninput="updateOverlap()">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: GCP & CHECK POINTS AT ANU -->
+  <section class="module reveal" id="sec5">
+    <div class="container">
+      <div class="section-head">
+        <div class="module-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <span class="step-tag">ELEMENT 05 // GROUND CONTROL &amp; VALIDATION</span>
+          <h2>5. توزيع نقاط التحكم الأرضية (<bdi>GCP</bdi>) ونقاط التحقق (<bdi>Check Points</bdi>)</h2>
+          <p>التوزيع المبدئي لـ 15 نقطة مساحية بموقع جامعة الإسكندرية الأهلية لضبط النموذج وتقييم دقة <bdi>RMSE</bdi>.</p>
+        </div>
+      </div>
+
+      <div class="cards-3" style="margin-bottom:24px;">
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>نقاط التحكم (<bdi>10 GCPs</bdi>)</h3>
+            <span class="badge-chip">للضبط المكاني</span>
+          </div>
+          <p style="color:#e2e8f0; font-size:14.5px;">تُوزع على <span class="hl">محيط وأركان الحرم الجامعي</span> لمنع أخطاء الامتداد، مع نقاط في الساحات الداخلية ونقاط على مناسيب مختلفة لتقوية الدقة الرأسية (<bdi>Z</bdi>).</p>
+        </div>
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>نقاط التحقق (<bdi>5 Check Points</bdi>)</h3>
+            <span class="badge-chip" style="color:#fb7185; background:rgba(244,63,94,0.14); border-color:rgba(244,63,94,0.35);">لقياس الدقة</span>
+          </div>
+          <p style="color:#e2e8f0; font-size:14.5px;">نقاط مستقلة تُوزع <span style="color:#fb7185; font-weight:700;">داخل النطاق المحصور</span> بين الـ <bdi>GCPs</bdi>، ولا تُدخل في المعالجة بل تُستخدم لحساب خطأ <bdi>RMSE</bdi>.</p>
+        </div>
+        <div class="glass-card">
+          <div class="card-title">
+            <h3>شروط اختيار المواقع</h3>
+            <span class="badge-chip green">جودة الرصد</span>
+          </div>
+          <p style="color:#e2e8f0; font-size:14.5px;">سماء مفتوحة (<bdi>Open Sky</bdi>) لتفادي انعكاس إشارة <bdi>GNSS (Multipath)</bdi>، وعلامات شطرنجية واضحة بعيداً عن الظلال القاسية.</p>
+        </div>
+      </div>
+
+      <!-- Interactive Map + Recommendations -->
+      <div class="map-layout">
+        <div class="map-canvas-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <div style="font-weight:800; font-size:15px;">مخطط النقاط التفاعلي — اضغط على أي نقطة</div>
+            <label class="btn-ghost" style="padding:6px 12px; font-size:12.5px;">
+              <span>رفع خريطة Google Earth</span>
+              <input type="file" id="mapUpload" accept="image/*" style="display:none">
+            </label>
+          </div>
+
+          <div class="map-viewport">
+            <img id="customMapImg" alt="Google Earth Map" />
+            <!-- Schematic Interactive Map of ANU Polygon & 15 Points -->
+            <svg class="campus-svg" id="campusSvg" viewBox="0 0 600 420">
+              <!-- ANU Boundary Polygon matching screenshot geometry -->
+              <polygon points="245,42 300,72 340,152 332,202 364,264 345,356 170,275 182,195 215,105"
+                       fill="rgba(56, 189, 248, 0.08)" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <!-- Central Hexagonal Building -->
+              <polygon points="278,225 294,234 294,252 278,261 262,252 262,234"
+                       fill="rgba(148,163,184,0.22)" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="278" y="246" text-anchor="middle" fill="#cbd5e1" font-size="8" font-family="Cairo">المبنى السداسي</text>
+
+              <!-- Pins generated by JS -->
+              <g id="pinsGroup"></g>
+            </svg>
+          </div>
+
+          <div class="pin-info-box" id="pinInfoBox">
+            <div>
+              <span class="type-pill type-gcp" id="selectedBadge">GCP-1</span>
+              <strong style="margin-right:8px;" id="selectedDescAr">الركن الشمالي الغربي، أقصى شمال الموقع</strong>
+            </div>
+            <div style="font-family:'Inter', sans-serif; font-size:12.5px; color:var(--text-muted);" id="selectedDescEn">
+              Northwest corner, northern tip of the site
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="card-title">
+              <h3>الاعتبارات التشغيلية والتحسينات</h3>
+              <span class="badge-chip gold">ملاحظات هندسية</span>
+            </div>
+            <ul class="feature-list">
+              <li><span class="hl">توزيع النطاق:</span> تقع جامعة الإسكندرية الأهلية في نظام الإسقاط العالمي <bdi class="hl">UTM Zone 35N</bdi> والمرجع الجيوديسي <bdi class="hl">WGS 84</bdi>.</li>
+              <li><span class="hl-gold">تحسين تغطية الغرب:</span> يُوصى بوضع <bdi>GCP-10</bdi> في منتصف الضلع الغربي لتقوية الضبط على كامل الحد الغربي.</li>
+              <li><span class="hl-gold">توزيع نقاط الداخل:</span> يُنصح بنقل <bdi>CHECK POINT-4</bdi> لداخل الجزء الشمالي بين المباني، وإدخال نقطة <bdi>GCP</bdi> في الساحة الوسطى.</li>
+              <li><span class="hl">سلامة الموقع وظلال الشمس:</span> تنفيذ الطيران في الصباح الباكر أو أيام الإجازات لتفادي الكثافة الطلابية وتقليل الظلال القاسية على الواجهات.</li>
+            </ul>
+          </div>
+
+          <div style="margin-top:18px; padding:14px; border-radius:12px; background:rgba(56,189,248,0.08); border:1px solid var(--border); font-size:13.5px;">
+            <strong style="color:var(--cyan);">مخرجات التسليم المرفقة بالمشروع:</strong><br>
+            1. مخطط التوزيع على <bdi>Google Earth</bdi> &nbsp;|&nbsp; 2. ملف <bdi>Excel (DMS &amp; UTM)</bdi> &nbsp;|&nbsp; 3. ملف <bdi>KML / KMZ</bdi>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filterable Points Table -->
+      <div class="table-wrap">
+        <div style="padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border);">
+          <strong style="font-size:16px;">جدول وصف النقاط المساحية بالموقع (15 نقطة)</strong>
+          <div class="tabs" style="margin:0;">
+            <button class="tab-btn active" onclick="filterTable('ALL', this)">الكل (15)</button>
+            <button class="tab-btn" onclick="filterTable('GCP', this)">GCPs (10)</button>
+            <button class="tab-btn" onclick="filterTable('CP', this)">Check Points (5)</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Point ID</th>
+                <th>النوع (Type)</th>
+                <th>الوصف بالعربي</th>
+                <th>Location Description (English)</th>
+              </tr>
+            </thead>
+            <tbody id="pointsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GLOSSARY -->
+  <section class="module reveal" id="glossary">
+    <div class="container">
+      <div class="section-head">
+        <div class="module-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="step-tag">APPENDIX // TERMINOLOGY</span>
+          <h2>قاموس المصطلحات والاختصارات الهندسية</h2>
+          <p>مرجع سريع لأهم الاختصارات الإنجليزية المستخدمة في المشروع ومعانيها المساحية.</p>
+        </div>
+      </div>
+
+      <div class="cards-3">
+        <div class="glass-card">
+          <h3 style="color:var(--cyan); margin-bottom:8px;">GSD</h3>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:6px; font-family:'Inter', sans-serif;">Ground Sample Distance</div>
+          <p style="font-size:14px; color:#cbd5e1;">مسافة العينة الأرضية: تمثل طول البكسل الواحد على سطح الأرض، وكلما قلت قيمتها زادت دقة تفاصيل الصورة.</p>
+        </div>
+        <div class="glass-card">
+          <h3 style="color:var(--cyan); margin-bottom:8px;">RTK</h3>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:6px; font-family:'Inter', sans-serif;">Real-Time Kinematic</div>
+          <p style="font-size:14px; color:#cbd5e1;">تقنية تصحيح لحظي لإحداثيات الدرون أثناء الطيران للوصول إلى دقة سنتيمترية عالية.</p>
+        </div>
+        <div class="glass-card">
+          <h3 style="color:var(--cyan); margin-bottom:8px;">GCP vs Check Point</h3>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:6px; font-family:'Inter', sans-serif;">Control &amp; Validation</div>
+          <p style="font-size:14px; color:#cbd5e1;">تُستخدم نقاط <bdi>GCP</bdi> في ربط وضبط النموذج، بينما تُترك <bdi>Check Points</bdi> مستقلة لقياس الخطأ الحقيقي <bdi>RMSE</bdi>.</p>
+        </div>
+        <div class="glass-card">
+          <h3 style="color:var(--cyan); margin-bottom:8px;">Nadir &amp; Oblique</h3>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:6px; font-family:'Inter', sans-serif;">Camera Angles</div>
+          <p style="font-size:14px; color:#cbd5e1;">التصوير الرأسي (90°) يلتقط الأسطح والأرض، والمائل (45°–60°) يلتقط الواجهات والارتفاعات لبناء <bdi>3D Mesh</bdi>.</p>
+        </div>
+        <div class="glass-card">
+          <h3 style="color:var(--cyan); margin-bottom:8px;">Mechanical Shutter</h3>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:6px; font-family:'Inter', sans-serif;">Sensor Shutter</div>
+          <p style="font-size:14px; color:#cbd5e1;">غالق ميكانيكي يلتقط إطار الصورة كاملاً في لحظة واحدة لمنع التموج والتشوه أثناء حركة الدرون.</p>
+        </div>
+        <div class="glass-card">
+          <h3 style="color:var(--cyan); margin-bottom:8px;">UTM 35N &amp; WGS 84</h3>
+          <div style="font-size:13px; color:var(--gold); margin-bottom:6px; font-family:'Inter', sans-serif;">Coordinate System</div>
+          <p style="font-size:14px; color:#cbd5e1;">نظام الإحداثيات المسقطة بالمتر (<bdi>Easting / Northing</bdi>) الخاص بنطاق غرب الإسكندرية على المرجع العالمي.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>جامعة الإسكندرية الأهلية (ANU)</strong> — التخطيط المبدئي لمهمة التصوير الجوي بالدرون لفحص المنشآت والمباني يوسف ايهاب مش بيفهم حاجة </p>
+    <p style="margin-top:6px; font-size:12.5px;">UAV Photogrammetry Mission Planning • الويب الطرش موت WGS 84 / UTM Zone 35N</p>
+  </footer>
+
+  <script>
+    // 1. Canvas Animated HUD Particles & Connections
+    const canvas = document.getElementById('hud-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, particles = [];
+    const mouse = { x: null, y: null };
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    window.addEventListener('mousemove', e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.45;
+        this.vy = (Math.random() - 0.5) * 0.45;
+        this.r = Math.random() * 1.8 + 0.8;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > width) this.vx *= -1;
+        if (this.y < 0 || this.y > height) this.vy *= -1;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 65; i++) particles.push(new Particle());
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 135) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${0.15 * (1 - dist / 135)})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+        if (mouse.x !== null) {
+          const md = Math.hypot(particles[i].x - mouse.x, particles[i].y - mouse.y);
+          if (md < 160) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = `rgba(251, 191, 36, ${0.22 * (1 - md / 160)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateCanvas);
+    }
+    animateCanvas();
+
+    // 2. Scroll Progress & Reveal Observer
+    window.addEventListener('scroll', () => {
+      const scrolled = window.scrollY;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      document.getElementById('scrollProgress').style.width = `${(scrolled / maxScroll) * 100}%`;
+    });
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // 3. Upload Custom Drone & Map Images
+    document.getElementById('droneUpload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = document.getElementById('uploadedDronePreview');
+        img.src = ev.target.result;
+        img.style.display = 'block';
+        document.getElementById('defaultDroneVector').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('mapUpload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = document.getElementById('customMapImg');
+        img.src = ev.target.result;
+        img.style.display = 'block';
+        document.getElementById('campusSvg').style.opacity = '0.35';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 4. GSD Interactive Calculator
+    function updateGSD() {
+      const H = parseFloat(document.getElementById('altSlider').value);
+      const f = parseFloat(document.getElementById('focalSlider').value);
+      document.getElementById('altVal').textContent = `${H} متر`;
+      document.getElementById('focalVal').textContent = `${f} mm`;
+
+      // Pixel size = 4.4 um = 0.0044 mm
+      const gsd = ((H * 1000) * 0.0044) / (f * 10);
+      document.getElementById('gsdOutput').textContent = gsd.toFixed(2);
+
+      const badge = document.getElementById('gsdBadge');
+      if (gsd <= 0.35) {
+        badge.textContent = 'مثالية لفحص الواجهات ورصد الشروخ الشعرية';
+        badge.style.background = 'rgba(56, 189, 248, 0.18)';
+        badge.style.color = '#38bdf8';
+        badge.style.borderColor = 'rgba(56, 189, 248, 0.45)';
+      } else if (gsd <= 0.85) {
+        badge.textContent = 'ممتازة للمسح الثلاثي الأبعاد والأسطح';
+        badge.style.background = 'rgba(16, 185, 129, 0.16)';
+        badge.style.color = '#10b981';
+        badge.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+      } else {
+        badge.textContent = 'دقة مسح عام (يُفضل خفض الارتفاع لفحص المنشآت)';
+        badge.style.background = 'rgba(251, 191, 36, 0.16)';
+        badge.style.color = '#fbbf24';
+        badge.style.borderColor = 'rgba(251, 191, 36, 0.4)';
+      }
+    }
+
+    function setPresetGSD(alt, btn) {
+      document.getElementById('altSlider').value = alt;
+      document.getElementById('focalSlider').value = 35;
+      btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateGSD();
+    }
+    updateGSD();
+
+    // 5. Overlap Interactive Visualizer
+    function updateOverlap() {
+      const fwd = parseInt(document.getElementById('fwdSlider').value, 10);
+      const side = parseInt(document.getElementById('sideSlider').value, 10);
+      document.getElementById('fwdVal').textContent = `${fwd}%`;
+      document.getElementById('sideVal').textContent = `${side}%`;
+      document.getElementById('overlapSummary').textContent = `${fwd}% / ${side}%`;
+
+      const stage = document.getElementById('overlapStage');
+      const cx = stage.clientWidth / 2 - 60;
+      const cy = stage.clientHeight / 2 - 46;
+
+      const w = 120, h = 92;
+      const stepY = h * (1 - fwd / 100);
+      const stepX = w * (1 - side / 100);
+
+      const fp1 = document.getElementById('fp1');
+      const fp2 = document.getElementById('fp2');
+      const fp3 = document.getElementById('fp3');
+
+      fp1.style.left = `${cx - stepX / 2}px`;
+      fp1.style.top = `${cy - stepY / 2}px`;
+
+      fp2.style.left = `${cx - stepX / 2}px`;
+      fp2.style.top = `${cy + stepY / 2}px`;
+
+      fp3.style.left = `${cx + stepX / 2}px`;
+      fp3.style.top = `${cy - stepY / 2}px`;
+    }
+    window.addEventListener('resize', updateOverlap);
+    updateOverlap();
+
+    // 6. Points Data (Exact 15 points)
+    const pointsData = [
+      { id: 'GCP-1', type: 'GCP', x: 245, y: 42, ar: 'الركن الشمالي الغربي، أقصى شمال الموقع', en: 'Northwest corner, northern tip of the site' },
+      { id: 'GCP-2', type: 'GCP', x: 300, y: 72, ar: 'الركن الشمالي الشرقي', en: 'Northeast corner of the site' },
+      { id: 'GCP-3', type: 'GCP', x: 320, y: 115, ar: 'الجزء الشمالي من الحد الشرقي', en: 'Northern part of the eastern boundary' },
+      { id: 'GCP-4', type: 'GCP', x: 340, y: 152, ar: 'ركن بارز على الحد الشرقي شمال GCP-5', en: 'Eastern boundary, outward corner north of GCP-5' },
+      { id: 'GCP-5', type: 'GCP', x: 332, y: 202, ar: 'انكسار الحد الشرقي للداخل، شمال شرق المبنى السداسي', en: 'Eastern boundary, inward corner, NE of hexagonal building' },
+      { id: 'GCP-6', type: 'GCP', x: 364, y: 264, ar: 'أقصى نقطة شرقاً، شرق المبنى السداسي', en: 'Easternmost corner, east of the hexagonal building' },
+      { id: 'GCP-7', type: 'GCP', x: 354, y: 312, ar: 'الجزء الجنوبي من الحد الشرقي', en: 'Southern part of the eastern boundary' },
+      { id: 'GCP-8', type: 'GCP', x: 345, y: 356, ar: 'الركن الجنوبي الشرقي، أقصى جنوب الموقع', en: 'Southeast corner, southernmost point' },
+      { id: 'GCP-9', type: 'GCP', x: 170, y: 275, ar: 'الركن الجنوبي الغربي، بجوار المبنى ذي السقف الأبيض', en: 'Southwest corner, near the white-roofed building' },
+      { id: 'GCP-10', type: 'GCP', x: 174, y: 240, ar: 'الطرف الجنوبي للحد الغربي، شمال GCP-9', en: 'Southern end of the western boundary, north of GCP-9' },
+      { id: 'CHECK POINT-1', type: 'CP', x: 268, y: 200, ar: 'وسط الموقع، شمال المبنى السداسي', en: 'Site center, north of the hexagonal building' },
+      { id: 'CHECK POINT-2', type: 'CP', x: 310, y: 308, ar: 'داخل الجزء الجنوبي الشرقي، قرب المباني الجنوبية', en: 'Southeastern interior, near the southern buildings' },
+      { id: 'CHECK POINT-3', type: 'CP', x: 200, y: 235, ar: 'داخل الجزء الجنوبي الغربي، شمال المبنى ذي السقف الأبيض', en: 'Southwestern interior, north of white-roofed building' },
+      { id: 'CHECK POINT-4', type: 'CP', x: 248, y: 66, ar: 'الركن الشمالي الغربي، جنوب GCP-1 مباشرة', en: 'Northwest corner, just south of GCP-1' },
+      { id: 'CHECK POINT-5', type: 'CP', x: 312, y: 138, ar: 'داخل الجزء الشمالي الشرقي، بين GCP-3 و GCP-4', en: 'Northeastern interior, between GCP-3 and GCP-4' }
+    ];
+
+    const pinsGroup = document.getElementById('pinsGroup');
+    pointsData.forEach(pt => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'map-pin');
+
+      const color = pt.type === 'GCP' ? '#38bdf8' : '#fb7185';
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', pt.x);
+      circle.setAttribute('cy', pt.y);
+      circle.setAttribute('r', pt.type === 'GCP' ? '7' : '6.5');
+      circle.setAttribute('fill', color);
+      circle.setAttribute('stroke', '#050a18');
+      circle.setAttribute('stroke-width', '2');
+
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', pt.x + (pt.x > 300 ? 10 : -10));
+      label.setAttribute('y', pt.y + 3);
+      label.setAttribute('text-anchor', pt.x > 300 ? 'start' : 'end');
+      label.setAttribute('fill', '#f8fafc');
+      label.setAttribute('font-size', '9');
+      label.setAttribute('font-family', 'Inter, sans-serif');
+      label.setAttribute('font-weight', '700');
+      label.textContent = pt.id.replace('CHECK POINT-', 'CP-');
+
+      g.appendChild(circle);
+      g.appendChild(label);
+      g.addEventListener('click', () => selectPoint(pt));
+      pinsGroup.appendChild(g);
+    });
+
+    function selectPoint(pt) {
+      const badge = document.getElementById('selectedBadge');
+      badge.textContent = pt.id;
+      badge.className = 'type-pill ' + (pt.type === 'GCP' ? 'type-gcp' : 'type-cp');
+      document.getElementById('selectedDescAr').textContent = pt.ar;
+      document.getElementById('selectedDescEn').textContent = pt.en;
+    }
+
+    function renderTable(filter = 'ALL') {
+      const tbody = document.getElementById('pointsTbody');
+      tbody.innerHTML = '';
+      pointsData
+        .filter(p => filter === 'ALL' || p.type === filter)
+        .forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="font-family:'JetBrains Mono', monospace; font-weight:700; direction:ltr; text-align:right;">${p.id}</td>
+            <td><span class="type-pill ${p.type === 'GCP' ? 'type-gcp' : 'type-cp'}">${p.type === 'GCP' ? 'GCP' : 'Check Point'}</span></td>
+            <td>${p.ar}</td>
+            <td style="font-family:'Inter', sans-serif; color:#cbd5e1; direction:ltr; text-align:right;">${p.en}</td>
+          `;
+          tr.style.cursor = 'pointer';
+          tr.addEventListener('click', () => selectPoint(p));
+          tbody.appendChild(tr);
+        });
+    }
+
+    function filterTable(type, btn) {
+      btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTable(type);
+    }
+    renderTable('ALL');
+  </script>
+</body>
+</html>
